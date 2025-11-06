@@ -1,0 +1,139 @@
+<!doctype html>
+<!--
+  PDF Reviewer - index.html
+  Put this file at the root of your GitHub Pages repository (e.g. /index.html).
+  Create a folder named /pdfs/ and upload the PDF files there with these exact filenames:
+    - pdfs/Resume2025b.pdf
+    - pdfs/Marvin_Rivera_Portfolio.pdf
+
+  How to publish on GitHub Pages (quick):
+    1. git init; git add .; git commit -m "initial"
+    2. Create a repo on GitHub and follow instructions to push (git remote add origin ...; git push -u origin main)
+    3. In the repo settings -> Pages -> select branch 'main' and folder '/' -> Save. Wait a moment and your site will be available.
+
+  This single-file viewer provides a left-hand list of PDFs for quick review, an embedded viewer (iframe) and buttons to open or download the selected file.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PDF Reviewer — Marvin Rivera</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#06b6d4;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#e6eef6;background:linear-gradient(180deg,#071024 0%, #081426 100%);}
+    .app{display:grid;grid-template-columns:300px 1fr;gap:18px;height:100vh;padding:18px;box-sizing:border-box}
+    .sidebar{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6);overflow:auto}
+    .viewer{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:12px;display:flex;flex-direction:column}
+    h1{margin:0 0 8px 0;font-size:18px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .list{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+    .pdf-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:var(--glass);cursor:pointer;border:1px solid transparent}
+    .pdf-item:hover{border-color:rgba(6,182,212,0.12)}
+    .pdf-item.active{outline:2px solid rgba(6,182,212,0.12);background:linear-gradient(90deg, rgba(6,182,212,0.04), transparent)}
+    .pdf-meta{font-size:13px}
+    .pdf-name{font-weight:600}
+    .pdf-desc{color:var(--muted);font-size:12px}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    .btn{padding:8px 10px;border-radius:8px;border:0;background:transparent;color:#cde9f2;cursor:pointer;font-weight:600}
+    .btn.primary{background:var(--accent);color:#022;box-shadow:0 6px 18px rgba(6,182,212,0.12)}
+    .iframe-wrap{flex:1;margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+    iframe{width:100%;height:100%;border:0}
+    footer{padding:10px;text-align:right;color:var(--muted);font-size:12px}
+    @media (max-width:900px){.app{grid-template-columns:1fr;grid-auto-rows:auto;padding:12px}.sidebar{order:2}.viewer{order:1}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="PDF list">
+      <h1>PDF Reviewer</h1>
+      <p class="lead">Click a document on the left to load it in the viewer. Designed for GitHub Pages — put PDFs in <code>/pdfs/</code>.</p>
+
+      <div class="list" id="pdfList">
+        <!-- items populated by JavaScript -->
+      </div>
+
+      <div style="margin-top:18px;font-size:13px;color:var(--muted)">
+        <strong>Files expected</strong>
+        <ul style="margin:6px 0 0 18px;padding:0;color:var(--muted)">
+          <li>pdfs/Resume2025b.pdf</li>
+          <li>pdfs/Marvin_Rivera_Portfolio.pdf</li>
+        </ul>
+      </div>
+
+    </aside>
+
+    <main class="viewer">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <strong id="currentTitle">No document selected</strong>
+          <div id="currentDesc" style="color:var(--muted);font-size:13px">Select a PDF from the left to preview it here.</div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="openBtn" disabled>Open in new tab</button>
+          <a id="downloadBtn" class="btn" download><button class="btn primary" id="downloadInner" disabled>Download</button></a>
+        </div>
+      </div>
+
+      <div class="iframe-wrap" id="viewerWrap">
+        <!-- iframe will be injected here -->
+        <iframe id="pdfFrame" srcdoc='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#88a;">No document loaded.</div>' title="PDF viewer"></iframe>
+      </div>
+
+      <footer>Hosted via GitHub Pages • Responsive • Simple PDF reviewer</footer>
+    </main>
+  </div>
+
+  <script>
+    // List of PDFs to show. If you rename your files, update these paths.
+    const pdfs = [
+      {name: 'Resume (Resume2025b.pdf)', path: 'pdfs/Resume2025b.pdf', desc: 'Resume — Marvin Rivera'},
+      {name: 'Portfolio (Marvin_Rivera_Portfolio.pdf)', path: 'pdfs/Marvin_Rivera_Portfolio.pdf', desc: 'Portfolio 2025 — Social Media / IT'}
+    ];
+
+    const listEl = document.getElementById('pdfList');
+    const frame = document.getElementById('pdfFrame');
+    const currentTitle = document.getElementById('currentTitle');
+    const currentDesc = document.getElementById('currentDesc');
+    const openBtn = document.getElementById('openBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadInner = document.getElementById('downloadInner');
+
+    function makeItem(pdf, index){
+      const div = document.createElement('div');
+      div.className = 'pdf-item';
+      div.tabIndex = 0;
+      div.innerHTML = `
+        <div style="flex:1">
+          <div class="pdf-meta pdf-name">${pdf.name}</div>
+          <div class="pdf-meta pdf-desc">${pdf.desc}</div>
+        </div>`;
+      div.addEventListener('click',()=> loadPdf(index));
+      div.addEventListener('keydown',(e)=>{ if(e.key==='Enter') loadPdf(index); });
+      return div;
+    }
+
+    pdfs.forEach((p,i)=> listEl.appendChild(makeItem(p,i)));
+
+    function loadPdf(i){
+      const pdf = pdfs[i];
+      // mark active
+      Array.from(listEl.children).forEach((c,idx)=> c.classList.toggle('active', idx===i));
+      currentTitle.textContent = pdf.name;
+      currentDesc.textContent = pdf.desc + ' — Preview below.';
+      // use iframe to load the pdf; GitHub Pages serves static files fine
+      frame.src = pdf.path;
+      openBtn.disabled = false;
+      downloadInner.disabled = false;
+      openBtn.onclick = ()=> window.open(pdf.path, '_blank');
+      downloadBtn.href = pdf.path;
+      // add rel attributes for security
+      downloadBtn.setAttribute('rel', 'noopener noreferrer');
+    }
+
+    // Quick: try to auto-load first PDF if available
+    document.addEventListener('DOMContentLoaded', ()=>{
+      if(pdfs.length) loadPdf(0);
+    });
+  </script>
+</body>
+</html>
